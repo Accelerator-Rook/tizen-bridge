@@ -1,6 +1,6 @@
 {
   "name": "tizen-bridge",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Token-protected LAN bridge for a Samsung Tizen TV via TizenBrew: capability report, shell exec, and JS eval in the service context.",
   "license": "MIT",
   "packageType": "app",

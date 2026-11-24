@@ -197,7 +197,7 @@ function handle(req, res) {
 
   // ---- unauthenticated ----
   if (p === '/' || p === '/health') {
-    send(res, 200, { name: 'claude-bridge', version: '0.1.1', pairingOpen: Date.now() < state.pairOpenUntil });
+    send(res, 200, { name: 'claude-bridge', version: '0.1.2', pairingOpen: Date.now() < state.pairOpenUntil });
     return;
   }
   if (p === '/pair') {
@@ -213,7 +213,12 @@ function handle(req, res) {
 
   if (p === '/caps') { capabilities(function (c) { send(res, 200, c); }); return; }
 
-  if (p === '/exec' && req.method === 'POST') {
+  if (p === '/exec') {
+    // Spawning a child process kills TizenBrew's whole service process on Tizen 5.5 (confirmed 2026-11-23).
+    send(res, 410, { error: 'disabled: spawning processes crashes the TizenBrew service on this TV' });
+    return;
+  }
+  if (p === '/exec-unsafe' && req.method === 'POST') {
     readBody(req, function (body) {
       var cmd = '';
       var timeout = 15000;
