@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Claude Bridge</title>
+<style>
+  body { margin: 0; background: #14110f; color: #f2ece6; font-family: sans-serif; }
+  .wrap { padding: 80px 120px; }
+  h1 { font-size: 56px; margin: 0 0 10px; color: #ff6a3d; }
+  .sub { font-size: 26px; opacity: .7; margin-bottom: 50px; }
+  .row { font-size: 32px; margin: 14px 0; }
+  .k { display: inline-block; width: 360px; opacity: .65; }
+  .ok { color: #6fdc8c; } .bad { color: #ff6b6b; } .warn { color: #ffd166; }
+  .keys { margin-top: 60px; font-size: 26px; opacity: .8; }
+  .red { background: #d33; padding: 4px 14px; border-radius: 6px; margin-right: 10px; }
+  .green { background: #2a2; padding: 4px 14px; border-radius: 6px; margin-right: 10px; }
+  pre { font-size: 20px; opacity: .6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Claude Bridge</h1>
+  <div class="sub">Background service for remote access from your PC</div>
+  <div class="row"><span class="k">Service</span><span id="svc">checking…</span></div>
+  <div class="row"><span class="k">Port</span><span id="port">-</span></div>
+  <div class="row"><span class="k">Pairing</span><span id="pair">-</span></div>
+  <div class="row"><span class="k">Last paired from</span><span id="from">-</span></div>
+  <div class="keys"><span class="red">RED</span> new token + reopen pairing for 10 min &nbsp;&nbsp; <span class="green">GREEN</span> refresh</div>
+  <pre id="err"></pre>
+</div>
+<script>
+  var BASE = 'http://127.0.0.1:8765';
+  function $(id) { return document.getElementById(id); }
+  function get(path, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', BASE + path, true);
+    x.timeout = 4000;
+    x.onload = function () { try { cb(null, JSON.parse(x.responseText)); } catch (e) { cb(e); } };
+    x.onerror = x.ontimeout = function () { cb(new Error('no response')); };
+    x.send();
+  }
+  function refresh() {
+    get('/local/status', function (err, s) {
+      if (err) { $('svc').innerHTML = '<span class="bad">not reachable yet</span>'; return; }
+      $('svc').innerHTML = s.listening ? '<span class="ok">running</span>' : '<span class="bad">not listening</span>';
+      $('port').textContent = s.port;
+      $('pair').innerHTML = s.pairingOpen ? '<span class="warn">open (' + s.pairingSecondsLeft + 's left)</span>' : '<span class="ok">closed</span>';
+      $('from').textContent = s.pairedFrom || '-';
+      $('err').textContent = (s.errors || []).join('\n');
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode === 403) get('/local/arm', function () { refresh(); });   // RED
+    if (e.keyCode === 404) refresh();                                       // GREEN
+  });
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+</body>
+</html>

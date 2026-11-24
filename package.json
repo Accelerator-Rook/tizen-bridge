@@ -1,0 +1,11 @@
+{
+  "name": "tizen-bridge",
+  "version": "0.1.0",
+  "description": "Token-protected LAN bridge for a Samsung Tizen TV via TizenBrew: capability report, shell exec, and JS eval in the service context.",
+  "license": "MIT",
+  "packageType": "app",
+  "appName": "Claude Bridge",
+  "appPath": "app/index.html",
+  "serviceFile": "service/service.js",
+  "keys": ["ColorF0Red", "ColorF1Green"]
+}
