@@ -110,7 +110,22 @@ function runCode(code) {
   return fn.apply(null, vals);
 }
 
+// v0.1.0's all-in-one /caps took down the whole TizenBrew service process on the TV
+// (suspected: touching native `tizen` bindings). /caps now covers only pure-JS checks;
+// exec, sdb, and the tizen surface get probed one at a time via /exec and /eval.
 function capabilities(done) {
+  var caps = {
+    node: process.version,
+    platform: process.platform + ' ' + process.arch,
+    uid: typeof process.getuid === 'function' ? process.getuid() : '?',
+    tizenType: typeof CTX.tizen,
+    memoryMB: null
+  };
+  try { var os = require('os'); caps.memoryMB = { total: Math.round(os.totalmem() / 1048576), free: Math.round(os.freemem() / 1048576) }; } catch (e) {}
+  done(caps);
+}
+
+function capabilitiesFullUnsafe(done) {
   var caps = {
     node: process.version,
     platform: process.platform + ' ' + process.arch,
@@ -182,7 +197,7 @@ function handle(req, res) {
 
   // ---- unauthenticated ----
   if (p === '/' || p === '/health') {
-    send(res, 200, { name: 'claude-bridge', version: '0.1.0', pairingOpen: Date.now() < state.pairOpenUntil });
+    send(res, 200, { name: 'claude-bridge', version: '0.1.1', pairingOpen: Date.now() < state.pairOpenUntil });
     return;
   }
   if (p === '/pair') {
