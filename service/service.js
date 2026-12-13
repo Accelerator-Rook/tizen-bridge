@@ -131,7 +131,7 @@ function runCode(code) {
 
 // v0.1.0's all-in-one /caps took down the whole TizenBrew service process on the TV
 // (suspected: touching native `tizen` bindings). /caps now covers only pure-JS checks;
-// exec, sdb, and the tizen surface get probed one at a time via /exec and /eval.
+// sdb and the tizen surface get probed one at a time via /eval (/exec is disabled).
 function capabilities(done) {
   var caps = {
     node: process.version,
