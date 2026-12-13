@@ -48,6 +48,7 @@ function isLoopback(req) {
 }
 
 function send(res, code, obj) {
+  if (res.headersSent) return;   // a second writeHead would throw outside any try (timer/promise callback) and kill the service
   var body;
   try { body = JSON.stringify(obj, null, 1); } catch (e) { body = JSON.stringify({ error: 'unserializable: ' + e.message }); }
   res.writeHead(code, {
@@ -60,12 +61,24 @@ function send(res, code, obj) {
   res.end(body);
 }
 
-function readBody(req, cb) {
+// cb runs from a stream event, outside the try in createServer, so it is wrapped here.
+// It runs at most once, and not at all for an oversized or aborted body.
+function readBody(req, res, cb) {
   var data = '';
+  var done = false;
   req.setEncoding('utf8');
-  req.on('data', function (c) { data += c; if (data.length > 1e6) req.destroy(); });
-  req.on('end', function () { cb(data); });
-  req.on('error', function () { cb(''); });
+  req.on('data', function (c) {
+    if (done) return;
+    data += c;
+    if (data.length > 1e6) { done = true; send(res, 413, { error: 'body too large' }); req.destroy(); }
+  });
+  req.on('end', function () {
+    if (done) return;
+    done = true;
+    try { cb(data); }
+    catch (e) { note('body handler: ' + e.message); try { send(res, 500, { error: e.message }); } catch (e2) {} }
+  });
+  req.on('error', function () { done = true; });
 }
 
 function authed(req) {
@@ -219,7 +232,7 @@ function handle(req, res) {
     return;
   }
   if (p === '/exec-unsafe' && req.method === 'POST') {
-    readBody(req, function (body) {
+    readBody(req, res, function (body) {
       var cmd = '';
       var timeout = 15000;
       try { var j = JSON.parse(body); cmd = String(j.cmd || ''); if (j.timeout) timeout = Math.min(120000, +j.timeout); } catch (e) { cmd = body; }
@@ -234,7 +247,7 @@ function handle(req, res) {
   }
 
   if (p === '/eval' && req.method === 'POST') {
-    readBody(req, function (body) {
+    readBody(req, res, function (body) {
       var code = '';
       try { code = String(JSON.parse(body).code || ''); } catch (e) { code = body; }
       var result;
