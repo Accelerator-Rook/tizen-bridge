@@ -47,17 +47,17 @@ function isLoopback(req) {
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 }
 
-function send(res, code, obj) {
+function send(res, code, obj, noCors) {
   if (res.headersSent) return;   // a second writeHead would throw outside any try (timer/promise callback) and kill the service
   var body;
   try { body = JSON.stringify(obj, null, 1); } catch (e) { body = JSON.stringify({ error: 'unserializable: ' + e.message }); }
-  res.writeHead(code, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': '*',
-    'Access-Control-Allow-Private-Network': 'true',
-    'Cache-Control': 'no-store'
-  });
+  var headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (!noCors) {
+    headers['Access-Control-Allow-Origin'] = '*';
+    headers['Access-Control-Allow-Headers'] = '*';
+    headers['Access-Control-Allow-Private-Network'] = 'true';
+  }
+  res.writeHead(code, headers);
   res.end(body);
 }
 
@@ -217,7 +217,8 @@ function handle(req, res) {
     if (Date.now() >= state.pairOpenUntil) { send(res, 403, { error: 'pairing closed - open Claude Bridge on the TV and press RED to re-arm' }); return; }
     state.pairOpenUntil = 0;   // one claim per arming
     state.pairedFrom = req.socket.remoteAddress;
-    send(res, 200, { token: state.token });
+    // No CORS on the token: otherwise any web page (in the TV's browser, or on a LAN PC) could read it.
+    send(res, 200, { token: state.token }, true);
     return;
   }
 
