@@ -97,7 +97,9 @@ function toPlain(v, depth) {
   var t = typeof v;
   if (t === 'string' || t === 'number' || t === 'boolean') return v;
   if (t === 'function') return '[function ' + (v.name || 'anonymous') + ']';
-  if (v instanceof Error) return { error: v.name, message: v.message, stack: String(v.stack || '').split('\n').slice(0, 5) };
+  // toString check too: errors from the outer realm (TizenBrew's Function) fail instanceof here,
+  // and their message/stack are not enumerable, so they used to serialize as {}.
+  if (v instanceof Error || Object.prototype.toString.call(v) === '[object Error]') return { error: v.name, message: v.message, stack: String(v.stack || '').split('\n').slice(0, 5) };
   if (depth > 4) return '[depth limit]';
   if (Array.isArray(v)) return v.slice(0, 200).map(function (x) { return toPlain(x, depth + 1); });
   var out = {};
