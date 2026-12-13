@@ -82,8 +82,12 @@ function readBody(req, res, cb) {
 }
 
 function authed(req) {
-  var h = req.headers['authorization'] || '';
-  return !!state.token && h === 'Bearer ' + state.token;
+  var h = String(req.headers['authorization'] || '');
+  if (!state.token) return false;
+  var want = 'Bearer ' + state.token;
+  if (typeof crypto.timingSafeEqual !== 'function' || typeof Buffer.from !== 'function') return h === want;   // very old Node
+  var a = Buffer.from(h), b = Buffer.from(want);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 // Safe-ish serializer for eval results (handles cycles, functions, errors).
